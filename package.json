@@ -19,6 +19,7 @@
   },
   "main": "./lib/main",
   "files": [
+    "docs",
     "keymaps",
     "lib",
     "spec",
@@ -35,6 +36,11 @@
     "format:check": "prettier --check ."
   },
   "providedServices": {
+    "pane-focus": {
+      "versions": {
+        "1.0.0": "providePaneFocus"
+      }
+    },
     "background-tips.provider": {
       "versions": {
         "1.0.0": "provideBackgroundTips"

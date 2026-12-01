@@ -45,6 +45,7 @@ Adjust the frame margin, background blur, and animation duration in your `styles
 
 ## Services
 
+- [`pane-focus`](docs/pane-focus.md) lets other packages toggle focus mode for the active center pane of a specific window.
 - `background-tips.provider`: provided to teach temporary pane enlargement on the empty workspace.
 
 ## Contributing
