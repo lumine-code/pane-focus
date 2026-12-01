@@ -29,7 +29,7 @@ module.exports = {
       file: "demo.png",
       caption: "Bring the active pane forward while preserving the split layout.",
       run({ command }) {
-        command("pane-focus:toggle");
+        command("pane:toggle-focus");
       },
       ready({ lumine, state }) {
         const center = lumine.workspace.getMainWindow().getEditorContainer();

@@ -1,5 +1,5 @@
 {
   "lumine-workspace": {
-    "alt-f11": "pane-focus:toggle"
+    "alt-f11": "pane:toggle-focus"
   }
 }

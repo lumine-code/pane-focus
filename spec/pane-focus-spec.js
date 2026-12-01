@@ -63,7 +63,7 @@ describe("pane-focus", () => {
     const editorElements = editors.map((editor) => editor.getElement());
     const originalParent = middle.getElement().parentElement;
 
-    lumine.commands.dispatch(workspaceElement, "pane-focus:toggle");
+    lumine.commands.dispatch(workspaceElement, "pane:toggle-focus");
 
     expect(controllerFor().pane).toBe(middle);
     expect(container.getElement().classList.contains("pane-focus")).toBeTrue();
@@ -79,7 +79,7 @@ describe("pane-focus", () => {
     }
 
     editors[1].insertText(" edited while focused");
-    lumine.commands.dispatch(workspaceElement, "pane-focus:toggle");
+    lumine.commands.dispatch(workspaceElement, "pane:toggle-focus");
     await waitForExit();
 
     expect(controllerFor().pane).toBeNull();
@@ -222,7 +222,7 @@ describe("pane-focus", () => {
     expect(paneElement.classList.contains("pane-focus-pane")).toBeFalse();
     expect(container.getElement().classList.contains("pane-focus")).toBeFalse();
     expect(container.getElement().querySelector(".pane-focus-backdrop")).toBeNull();
-    lumine.commands.dispatch(workspaceElement, "pane-focus:toggle");
+    lumine.commands.dispatch(workspaceElement, "pane:toggle-focus");
     expect(container.getElement().classList.contains("pane-focus")).toBeFalse();
 
     mainModule = (await lumine.packages.activatePackage("pane-focus")).mainModule;
@@ -235,7 +235,7 @@ describe("pane-focus", () => {
     const { panes, middle } = createColumns();
     expect(container.getActivePane()).toBe(middle);
 
-    lumine.commands.dispatch(panes[0].getActiveItem().getElement(), "pane-focus:toggle");
+    lumine.commands.dispatch(panes[0].getActiveItem().getElement(), "pane:toggle-focus");
 
     expect(controllerFor().pane).toBe(panes[0]);
     expect(container.getActivePane()).toBe(panes[0]);
@@ -254,18 +254,18 @@ describe("pane-focus", () => {
     const dockBar = tabs.tabBarViews.get(dock.getActivePane());
     const rowsFor = (target) => lumine.contextMenu.templateForElement(target);
     const focusRowFor = (target) =>
-      rowsFor(target).find((row) => row.command === "pane-focus:toggle");
+      rowsFor(target).find((row) => row.command === "pane:toggle-focus");
     try {
       for (const target of [tab, bar.element, emptySurface]) {
         const rows = rowsFor(target);
-        const focusIndex = rows.findIndex((row) => row.command === "pane-focus:toggle");
+        const focusIndex = rows.findIndex((row) => row.command === "pane:toggle-focus");
         const detachIndex = rows.findIndex((row) => row.command === "pane:detach");
         expect(detachIndex).toBeGreaterThanOrEqual(0);
         expect(focusIndex).toBe(detachIndex + 1);
         expect(rows[focusIndex].label).toBe("Focus Pane");
         expect(rows[focusIndex].type).toBeUndefined();
         expect(rows[focusIndex].checked).toBeUndefined();
-        expect(lumine.commands.getCommandState("pane-focus:toggle", { target })).toBeNull();
+        expect(lumine.commands.getCommandState("pane:toggle-focus", { target })).toBeNull();
       }
       expect(focusRowFor(editors[1].getElement())).toBeUndefined();
       expect(focusRowFor(dockBar.element)).toBeUndefined();
@@ -273,9 +273,9 @@ describe("pane-focus", () => {
       middle.activate();
       controllerFor().enter();
 
-      expect(lumine.commands.getCommandState("pane-focus:toggle", { target: tab })).toBeNull();
+      expect(lumine.commands.getCommandState("pane:toggle-focus", { target: tab })).toBeNull();
       expect(
-        lumine.commands.getCommandState("pane-focus:toggle", {
+        lumine.commands.getCommandState("pane:toggle-focus", {
           target: tabs.tabBarViews.get(panes[0]).element,
         }),
       ).toBeNull();
@@ -291,15 +291,15 @@ describe("pane-focus", () => {
     const extraWindow = await lumine.workspace.openEditorWindow({ show: false });
     const extraContainer = extraWindow.getEditorContainer();
     const extraLayout = createColumns(extraContainer);
-    lumine.commands.dispatch(mainWindow.getElement(), "pane-focus:toggle");
+    lumine.commands.dispatch(mainWindow.getElement(), "pane:toggle-focus");
     expect(controllerFor().pane).toBe(mainLayout.middle);
     expect(controllerFor(extraWindow).pane).toBeNull();
 
-    lumine.commands.dispatch(extraWindow.getElement(), "pane-focus:toggle");
+    lumine.commands.dispatch(extraWindow.getElement(), "pane:toggle-focus");
     expect(controllerFor().pane).toBe(mainLayout.middle);
     expect(controllerFor(extraWindow).pane).toBe(extraLayout.middle);
 
-    lumine.commands.dispatch(extraWindow.getElement(), "pane-focus:toggle");
+    lumine.commands.dispatch(extraWindow.getElement(), "pane:toggle-focus");
     await waitForExit(extraContainer);
     expect(controllerFor().pane).toBe(mainLayout.middle);
     expect(controllerFor(extraWindow).pane).toBeNull();
