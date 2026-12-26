@@ -45,8 +45,6 @@ jobs:
     defaults:
       run:
         shell: bash
-    env:
-      LUMINE_JASMINE_REPORTER: list
     steps:
       - name: Enable Git symlinks on Windows
         if: runner.os == 'Windows'
@@ -88,10 +86,10 @@ jobs:
       - name: Rebuild native modules for Electron
         working-directory: lumine
         run: npm run build -- --types prod,optional
-      - name: Run the Jasmine spec suite
+      - name: Run the Node integration suite
         working-directory: lumine
         timeout-minutes: 20
         run: |
           prefix=""
           if [ "$RUNNER_OS" = "Linux" ]; then prefix="xvfb-run --auto-servernum"; fi
-          $prefix npm start -- --test ../pane-focus/spec
+          $prefix node script/test-renderer.js ../pane-focus/test/integration

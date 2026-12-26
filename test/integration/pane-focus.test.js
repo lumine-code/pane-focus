@@ -1,10 +1,11 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("pane-focus", () => {
   let mainModule, mainWindow, container, workspaceElement;
 
   beforeEach(async () => {
-    jasmine.useRealClock();
     workspaceElement = lumine.workspace.getElement();
-    jasmine.attachToDOM(workspaceElement);
+    globalThis.attachToDOM(workspaceElement);
     mainWindow = lumine.workspace.getMainWindow();
     container = mainWindow.getEditorContainer();
     mainModule = (await lumine.packages.activatePackage("pane-focus")).mainModule;
@@ -65,32 +66,44 @@ describe("pane-focus", () => {
 
     lumine.commands.dispatch(workspaceElement, "pane:toggle-focus");
 
-    expect(controllerFor().pane).toBe(middle);
-    expect(container.getElement().classList.contains("pane-focus")).toBeTrue();
-    expect(middle.getElement().classList.contains("pane-focus-pane")).toBeTrue();
-    expect(container.getRoot()).toBe(root);
-    expect(root.getChildren()).toEqual(children);
-    expect(panes.map((pane) => pane.getFlexScale())).toEqual(scales);
-    expect(panes.map((pane) => pane.getItems())).toEqual(editors.map((editor) => [editor]));
+    assert.equal(controllerFor().pane, middle);
+    assert.equal(container.getElement().classList.contains("pane-focus"), true);
+    assert.equal(middle.getElement().classList.contains("pane-focus-pane"), true);
+    assert.equal(container.getRoot(), root);
+    assert.deepEqual(root.getChildren(), children);
+    assert.deepEqual(
+      panes.map((pane) => pane.getFlexScale()),
+      scales,
+    );
+    assert.deepEqual(
+      panes.map((pane) => pane.getItems()),
+      editors.map((editor) => [editor]),
+    );
     for (const [index, pane] of panes.entries()) {
-      expect(pane.getElement()).toBe(paneElements[index]);
-      expect(editors[index].getElement()).toBe(editorElements[index]);
-      expect(editorElements[index].isConnected).toBeTrue();
+      assert.equal(pane.getElement(), paneElements[index]);
+      assert.equal(editors[index].getElement(), editorElements[index]);
+      assert.equal(editorElements[index].isConnected, true);
     }
 
     editors[1].insertText(" edited while focused");
     lumine.commands.dispatch(workspaceElement, "pane:toggle-focus");
     await waitForExit();
 
-    expect(controllerFor().pane).toBeNull();
-    expect(middle.getElement().parentElement).toBe(originalParent);
-    expect(container.getRoot()).toBe(root);
-    expect(root.getChildren()).toEqual(children);
-    expect(panes.map((pane) => pane.getFlexScale())).toEqual(scales);
-    expect(panes.map((pane) => pane.getItems())).toEqual(editors.map((editor) => [editor]));
-    expect(editors[1].getText()).toContain("edited while focused");
-    expect(middle.getElement().classList.contains("pane-focus-pane")).toBeFalse();
-    expect(container.getElement().querySelector(".pane-focus-backdrop")).toBeNull();
+    assert.equal(controllerFor().pane, null);
+    assert.equal(middle.getElement().parentElement, originalParent);
+    assert.equal(container.getRoot(), root);
+    assert.deepEqual(root.getChildren(), children);
+    assert.deepEqual(
+      panes.map((pane) => pane.getFlexScale()),
+      scales,
+    );
+    assert.deepEqual(
+      panes.map((pane) => pane.getItems()),
+      editors.map((editor) => [editor]),
+    );
+    assert.ok(editors[1].getText().includes("edited while focused"));
+    assert.equal(middle.getElement().classList.contains("pane-focus-pane"), false);
+    assert.equal(container.getElement().querySelector(".pane-focus-backdrop"), null);
   });
 
   it("preserves both axes and their proportions in a nested layout", () => {
@@ -110,29 +123,29 @@ describe("pane-focus", () => {
     controllerFor().enter();
     controllerFor().exit();
 
-    expect(container.getRoot()).toBe(root);
-    expect(root.getChildren()).toEqual(rootChildren);
-    expect(nestedAxis.getChildren()).toEqual(nestedChildren);
-    expect(nestedAxis.getFlexScale()).toBe(1.7);
-    expect(middle.getFlexScale()).toBe(0.4);
-    expect(lower.getFlexScale()).toBe(1.6);
-    expect(middle.getElement().parentElement).toBe(originalParent);
+    assert.equal(container.getRoot(), root);
+    assert.deepEqual(root.getChildren(), rootChildren);
+    assert.deepEqual(nestedAxis.getChildren(), nestedChildren);
+    assert.equal(nestedAxis.getFlexScale(), 1.7);
+    assert.equal(middle.getFlexScale(), 0.4);
+    assert.equal(lower.getFlexScale(), 1.6);
+    assert.equal(middle.getElement().parentElement, originalParent);
   });
 
-  it("consumes the backdrop click while restoring the focused pane", async () => {
+  it("consumes the backdrop click while restoring the focused pane", async (t) => {
     const { middle } = createColumns();
     controllerFor().enter();
     const backdrop = container.getElement().querySelector(".pane-focus-backdrop");
-    const underlyingClick = jasmine.createSpy("underlying workspace click");
+    const underlyingClick = t.mock.fn();
     workspaceElement.addEventListener("click", underlyingClick);
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     try {
       backdrop.dispatchEvent(click);
       await waitForExit();
-      expect(click.defaultPrevented).toBeTrue();
-      expect(underlyingClick).not.toHaveBeenCalled();
-      expect(controllerFor().pane).toBeNull();
-      expect(container.getActivePane()).toBe(middle);
+      assert.equal(click.defaultPrevented, true);
+      assert.equal(underlyingClick.mock.callCount(), 0);
+      assert.equal(controllerFor().pane, null);
+      assert.equal(container.getActivePane(), middle);
     } finally {
       workspaceElement.removeEventListener("click", underlyingClick);
     }
@@ -146,9 +159,9 @@ describe("pane-focus", () => {
 
     middle.activateItem(secondEditor);
 
-    expect(controllerFor().pane).toBe(middle);
-    expect(middle.getActiveItem()).toBe(secondEditor);
-    expect(middle.getElement().classList.contains("pane-focus-pane")).toBeTrue();
+    assert.equal(controllerFor().pane, middle);
+    assert.equal(middle.getActiveItem(), secondEditor);
+    assert.equal(middle.getElement().classList.contains("pane-focus-pane"), true);
   });
 
   it("restores the layout when another center pane is explicitly activated", async () => {
@@ -158,9 +171,9 @@ describe("pane-focus", () => {
     panes[0].activate();
     await waitForExit();
 
-    expect(controllerFor().pane).toBeNull();
-    expect(container.getActivePane()).toBe(panes[0]);
-    expect(container.getPanes()).toEqual(panes);
+    assert.equal(controllerFor().pane, null);
+    assert.equal(container.getActivePane(), panes[0]);
+    assert.deepEqual(container.getPanes(), panes);
   });
 
   it("retains focus mode and dock visibility while the user works in a dock", () => {
@@ -174,10 +187,10 @@ describe("pane-focus", () => {
 
     dock.activate();
 
-    expect(controllerFor().pane).toBe(middle);
-    expect(dock.isVisible()).toBeTrue();
-    expect(dock.getActivePaneItem()).toBe(dockItem);
-    expect(lumine.workspace.getActivePaneContainer()).toBe(dock);
+    assert.equal(controllerFor().pane, middle);
+    assert.equal(dock.isVisible(), true);
+    assert.equal(dock.getActivePaneItem(), dockItem);
+    assert.equal(lumine.workspace.getActivePaneContainer(), dock);
   });
 
   it("navigates directly between the enlarged pane and its visible dock", async () => {
@@ -195,17 +208,17 @@ describe("pane-focus", () => {
     });
 
     lumine.commands.dispatch(middle.getElement(), "window:focus-pane-left");
-    expect(lumine.workspace.getActivePaneContainer()).toBe(dock);
-    expect(controllerFor().pane).toBe(middle);
+    assert.equal(lumine.workspace.getActivePaneContainer(), dock);
+    assert.equal(controllerFor().pane, middle);
 
     lumine.commands.dispatch(dockItem.getElement(), "window:focus-pane-right");
-    expect(lumine.workspace.getActivePane()).toBe(middle);
-    expect(controllerFor().pane).toBe(middle);
+    assert.equal(lumine.workspace.getActivePane(), middle);
+    assert.equal(controllerFor().pane, middle);
 
     dock.hide();
     lumine.commands.dispatch(middle.getElement(), "window:focus-pane-left");
-    expect(lumine.workspace.getActivePane()).toBe(middle);
-    expect(controllerFor().pane).toBe(middle);
+    assert.equal(lumine.workspace.getActivePane(), middle);
+    assert.equal(controllerFor().pane, middle);
   });
 
   it("restores the real pane and removes its presentation when deactivated", async () => {
@@ -217,28 +230,28 @@ describe("pane-focus", () => {
 
     await lumine.packages.deactivatePackage("pane-focus");
 
-    expect(retiredController.pane).toBeNull();
-    expect(paneElement.parentElement).toBe(originalParent);
-    expect(paneElement.classList.contains("pane-focus-pane")).toBeFalse();
-    expect(container.getElement().classList.contains("pane-focus")).toBeFalse();
-    expect(container.getElement().querySelector(".pane-focus-backdrop")).toBeNull();
+    assert.equal(retiredController.pane, null);
+    assert.equal(paneElement.parentElement, originalParent);
+    assert.equal(paneElement.classList.contains("pane-focus-pane"), false);
+    assert.equal(container.getElement().classList.contains("pane-focus"), false);
+    assert.equal(container.getElement().querySelector(".pane-focus-backdrop"), null);
     lumine.commands.dispatch(workspaceElement, "pane:toggle-focus");
-    expect(container.getElement().classList.contains("pane-focus")).toBeFalse();
+    assert.equal(container.getElement().classList.contains("pane-focus"), false);
 
     mainModule = (await lumine.packages.activatePackage("pane-focus")).mainModule;
-    expect(controllerFor()).not.toBe(retiredController);
+    assert.notEqual(controllerFor(), retiredController);
     controllerFor().enter();
-    expect(controllerFor().pane).toBe(middle);
+    assert.equal(controllerFor().pane, middle);
   });
 
   it("focuses the pane named by the dispatch target even when another pane is active", () => {
     const { panes, middle } = createColumns();
-    expect(container.getActivePane()).toBe(middle);
+    assert.equal(container.getActivePane(), middle);
 
     lumine.commands.dispatch(panes[0].getActiveItem().getElement(), "pane:toggle-focus");
 
-    expect(controllerFor().pane).toBe(panes[0]);
-    expect(container.getActivePane()).toBe(panes[0]);
+    assert.equal(controllerFor().pane, panes[0]);
+    assert.equal(container.getActivePane(), panes[0]);
   });
 
   it("offers Focus Pane immediately after Detach Pane only on center pane surfaces", async () => {
@@ -260,27 +273,28 @@ describe("pane-focus", () => {
         const rows = rowsFor(target);
         const focusIndex = rows.findIndex((row) => row.command === "pane:toggle-focus");
         const detachIndex = rows.findIndex((row) => row.command === "pane:detach");
-        expect(detachIndex).toBeGreaterThanOrEqual(0);
-        expect(focusIndex).toBe(detachIndex + 1);
-        expect(rows[focusIndex].label).toBe("Focus Pane");
-        expect(rows[focusIndex].type).toBeUndefined();
-        expect(rows[focusIndex].checked).toBeUndefined();
-        expect(lumine.commands.getCommandState("pane:toggle-focus", { target })).toBeNull();
+        assert.ok(detachIndex >= 0);
+        assert.equal(focusIndex, detachIndex + 1);
+        assert.equal(rows[focusIndex].label, "Focus Pane");
+        assert.equal(rows[focusIndex].type, undefined);
+        assert.equal(rows[focusIndex].checked, undefined);
+        assert.equal(lumine.commands.getCommandState("pane:toggle-focus", { target }), null);
       }
-      expect(focusRowFor(editors[1].getElement())).toBeUndefined();
-      expect(focusRowFor(dockBar.element)).toBeUndefined();
+      assert.equal(focusRowFor(editors[1].getElement()), undefined);
+      assert.equal(focusRowFor(dockBar.element), undefined);
 
       middle.activate();
       controllerFor().enter();
 
-      expect(lumine.commands.getCommandState("pane:toggle-focus", { target: tab })).toBeNull();
-      expect(
+      assert.equal(lumine.commands.getCommandState("pane:toggle-focus", { target: tab }), null);
+      assert.equal(
         lumine.commands.getCommandState("pane:toggle-focus", {
           target: tabs.tabBarViews.get(panes[0]).element,
         }),
-      ).toBeNull();
-      expect(focusRowFor(tab).type).toBeUndefined();
-      expect(focusRowFor(tab).checked).toBeUndefined();
+        null,
+      );
+      assert.equal(focusRowFor(tab).type, undefined);
+      assert.equal(focusRowFor(tab).checked, undefined);
     } finally {
       coreMenus.dispose();
     }
@@ -292,16 +306,16 @@ describe("pane-focus", () => {
     const extraContainer = extraWindow.getEditorContainer();
     const extraLayout = createColumns(extraContainer);
     lumine.commands.dispatch(mainWindow.getElement(), "pane:toggle-focus");
-    expect(controllerFor().pane).toBe(mainLayout.middle);
-    expect(controllerFor(extraWindow).pane).toBeNull();
+    assert.equal(controllerFor().pane, mainLayout.middle);
+    assert.equal(controllerFor(extraWindow).pane, null);
 
     lumine.commands.dispatch(extraWindow.getElement(), "pane:toggle-focus");
-    expect(controllerFor().pane).toBe(mainLayout.middle);
-    expect(controllerFor(extraWindow).pane).toBe(extraLayout.middle);
+    assert.equal(controllerFor().pane, mainLayout.middle);
+    assert.equal(controllerFor(extraWindow).pane, extraLayout.middle);
 
     lumine.commands.dispatch(extraWindow.getElement(), "pane:toggle-focus");
     await waitForExit(extraContainer);
-    expect(controllerFor().pane).toBe(mainLayout.middle);
-    expect(controllerFor(extraWindow).pane).toBeNull();
+    assert.equal(controllerFor().pane, mainLayout.middle);
+    assert.equal(controllerFor(extraWindow).pane, null);
   });
 });

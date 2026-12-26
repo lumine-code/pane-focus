@@ -1,14 +1,15 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("pane-focus animation geometry", () => {
   let controller, container, pane, otherPane, element, probe, originalParent;
   let originalBounds, focusedBounds, originalRoot;
 
-  beforeEach(async () => {
-    jasmine.useRealClock();
+  beforeEach(async (t) => {
     lumine.config.set("core.destroyEmptyPanes", false);
     const workspaceElement = lumine.workspace.getElement();
     workspaceElement.style.width = "960px";
     workspaceElement.style.height = "640px";
-    jasmine.attachToDOM(workspaceElement);
+    globalThis.attachToDOM(workspaceElement);
     const editorWindow = lumine.workspace.getMainWindow();
     container = editorWindow.getEditorContainer();
     otherPane = container.getActivePane();
@@ -38,7 +39,7 @@ describe("pane-focus animation geometry", () => {
     center.style.setProperty("--pane-focus-easing", "linear");
     center.style.setProperty("--overlay-backdrop-opacity", "0.42");
     const matchMedia = window.matchMedia.bind(window);
-    spyOn(window, "matchMedia").and.callFake((query) =>
+    t.mock.method(window, "matchMedia", (query) =>
       query === "(prefers-reduced-motion: reduce)" ? { matches: false } : matchMedia(query),
     );
     element = pane.getElement();
@@ -76,7 +77,10 @@ describe("pane-focus animation geometry", () => {
 
   function expectBounds(actual, expected) {
     for (const coordinate of ["left", "top", "width", "height"]) {
-      expect(actual[coordinate]).withContext(coordinate).toBeCloseTo(expected[coordinate], 1);
+      assert.ok(
+        Math.round(Math.abs(actual[coordinate] - expected[coordinate]) * 100) <= 5,
+        coordinate,
+      );
     }
   }
 
@@ -106,23 +110,25 @@ describe("pane-focus animation geometry", () => {
     const originalTextHeight = probe.getBoundingClientRect().height;
     controller.enter();
     const animation = controller.animation;
-    expect(animation).not.toBeNull();
+    assert.notEqual(animation, null);
     expectBounds(seek(animation, 0), originalBounds);
-    expect(backdropOpacity()).toBeCloseTo(0, 3);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0) * 10000) <= 5);
     expectBounds(seek(animation, 0.5), halfway(originalBounds, focusedBounds));
-    expect(backdropOpacity()).toBeCloseTo(0.21, 3);
-    expect(window.getComputedStyle(element).transform).toBe("none");
-    expect(probe.getBoundingClientRect().height).toBeCloseTo(originalTextHeight, 1);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0.21) * 10000) <= 5);
+    assert.equal(window.getComputedStyle(element).transform, "none");
+    assert.ok(
+      Math.round(Math.abs(probe.getBoundingClientRect().height - originalTextHeight) * 100) <= 5,
+    );
     expectBounds(seek(animation, 1), focusedBounds);
-    expect(backdropOpacity()).toBeCloseTo(0.42, 3);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0.42) * 10000) <= 5);
     await finish(animation);
 
     expectBounds(boundsFor(element), focusedBounds);
-    expect(controller.pane).toBe(pane);
-    expect(container.getRoot()).toBe(originalRoot);
-    expect(pane.getElement()).toBe(element);
-    expect(controller.animation).toBeNull();
-    expect(backdropOpacity()).toBeCloseTo(0.42, 3);
+    assert.equal(controller.pane, pane);
+    assert.equal(container.getRoot(), originalRoot);
+    assert.equal(pane.getElement(), element);
+    assert.equal(controller.animation, null);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0.42) * 10000) <= 5);
   });
 
   it("returns from the floating rectangle to its original slot before releasing the presentation", async () => {
@@ -131,23 +137,23 @@ describe("pane-focus animation geometry", () => {
 
     controller.exit({ animate: true });
     const animation = controller.animation;
-    expect(controller.exiting).toBeTrue();
-    expect(controller.pane).toBe(pane);
+    assert.equal(controller.exiting, true);
+    assert.equal(controller.pane, pane);
     expectBounds(seek(animation, 0), focusedBounds);
-    expect(backdropOpacity()).toBeCloseTo(0.42, 3);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0.42) * 10000) <= 5);
     expectBounds(seek(animation, 0.5), halfway(focusedBounds, originalBounds));
-    expect(backdropOpacity()).toBeCloseTo(0.21, 3);
-    expect(window.getComputedStyle(element).transform).toBe("none");
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0.21) * 10000) <= 5);
+    assert.equal(window.getComputedStyle(element).transform, "none");
     expectBounds(seek(animation, 1), originalBounds);
-    expect(backdropOpacity()).toBeCloseTo(0, 3);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0) * 10000) <= 5);
     await finish(animation);
 
-    expect(controller.pane).toBeNull();
-    expect(controller.presentation).toBeNull();
-    expect(element.parentElement).toBe(originalParent);
+    assert.equal(controller.pane, null);
+    assert.equal(controller.presentation, null);
+    assert.equal(element.parentElement, originalParent);
     expectBounds(boundsFor(element), originalBounds);
-    expect(container.getRoot()).toBe(originalRoot);
-    expect(container.getElement().querySelector(".pane-focus-backdrop")).toBeNull();
+    assert.equal(container.getRoot(), originalRoot);
+    assert.equal(container.getElement().querySelector(".pane-focus-backdrop"), null);
   });
 
   it("reverses an unfinished entrance from the rectangle currently on screen", async () => {
@@ -158,16 +164,16 @@ describe("pane-focus animation geometry", () => {
     controller.toggle();
     const returning = controller.animation;
 
-    expect(controller.exiting).toBeTrue();
+    assert.equal(controller.exiting, true);
     expectBounds(seek(returning, 0), interruptedBounds);
-    expect(backdropOpacity()).toBeCloseTo(interruptedOpacity, 3);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - interruptedOpacity) * 10000) <= 5);
     expectBounds(seek(returning, 0.5), halfway(interruptedBounds, originalBounds));
-    expect(backdropOpacity()).toBeCloseTo(interruptedOpacity / 2, 3);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - interruptedOpacity / 2) * 10000) <= 5);
     expectBounds(seek(returning, 1), originalBounds);
     await finish(returning);
 
-    expect(controller.pane).toBeNull();
-    expect(element.parentElement).toBe(originalParent);
+    assert.equal(controller.pane, null);
+    assert.equal(element.parentElement, originalParent);
     expectBounds(boundsFor(element), originalBounds);
   });
 
@@ -181,21 +187,23 @@ describe("pane-focus animation geometry", () => {
     controller.toggle();
     const entering = controller.animation;
 
-    expect(controller.exiting).toBeFalse();
+    assert.equal(controller.exiting, false);
     expectBounds(seek(entering, 0), interruptedBounds);
-    expect(backdropOpacity()).toBeCloseTo(interruptedOpacity, 3);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - interruptedOpacity) * 10000) <= 5);
     expectBounds(seek(entering, 0.5), halfway(interruptedBounds, focusedBounds));
-    expect(backdropOpacity()).toBeCloseTo((interruptedOpacity + 0.42) / 2, 3);
+    assert.ok(
+      Math.round(Math.abs(backdropOpacity() - (interruptedOpacity + 0.42) / 2) * 10000) <= 5,
+    );
     expectBounds(seek(entering, 1), focusedBounds);
-    expect(backdropOpacity()).toBeCloseTo(0.42, 3);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0.42) * 10000) <= 5);
     await finish(entering);
 
-    expect(controller.pane).toBe(pane);
-    expect(pane.getElement()).toBe(element);
+    assert.equal(controller.pane, pane);
+    assert.equal(pane.getElement(), element);
     expectBounds(boundsFor(element), focusedBounds);
-    expect(backdropOpacity()).toBeCloseTo(0.42, 3);
-    expect(container.getElement().querySelectorAll(".pane-focus-backdrop").length).toBe(1);
-    expect(container.getElement().querySelectorAll(".pane-presentation-slot").length).toBe(1);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0.42) * 10000) <= 5);
+    assert.equal(container.getElement().querySelectorAll(".pane-focus-backdrop").length, 1);
+    assert.equal(container.getElement().querySelectorAll(".pane-presentation-slot").length, 1);
   });
 
   it("cancels an animation immediately when another pane becomes active", async () => {
@@ -205,18 +213,18 @@ describe("pane-focus animation geometry", () => {
 
     otherPane.activate();
 
-    expect(controller.pane).toBeNull();
-    expect(controller.animation).toBeNull();
-    expect(cancelled.playState).toBe("idle");
-    expect(element.parentElement).toBe(originalParent);
+    assert.equal(controller.pane, null);
+    assert.equal(controller.animation, null);
+    assert.equal(cancelled.playState, "idle");
+    assert.equal(element.parentElement, originalParent);
     expectBounds(boundsFor(element), originalBounds);
     pane.activate();
     controller.enter();
     const current = controller.animation;
     current.pause();
     await Promise.resolve();
-    expect(controller.pane).toBe(pane);
-    expect(controller.animation).toBe(current);
+    assert.equal(controller.pane, pane);
+    assert.equal(controller.animation, current);
     await finish(current);
     expectBounds(boundsFor(element), focusedBounds);
   });
@@ -246,8 +254,8 @@ describe("pane-focus animation geometry", () => {
     );
 
     const after = boundsFor(container.getElement());
-    expect(after.width).toBeCloseTo(before.width, 1);
-    expect(after.height).toBeCloseTo(before.height, 1);
+    assert.ok(Math.round(Math.abs(after.width - before.width) * 100) <= 5);
+    assert.ok(Math.round(Math.abs(after.height - before.height) * 100) <= 5);
     expectBounds(boundsFor(element), {
       left: after.left + 24,
       top: after.top + 24,
@@ -287,8 +295,8 @@ describe("pane-focus animation geometry", () => {
       );
 
       const after = boundsFor(container.getElement());
-      expect(after.width).toBeCloseTo(before.width, 1);
-      expect(after.height).toBeCloseTo(before.height, 1);
+      assert.ok(Math.round(Math.abs(after.width - before.width) * 100) <= 5);
+      assert.ok(Math.round(Math.abs(after.height - before.height) * 100) <= 5);
       expectBounds(boundsFor(element), {
         left: after.left + 24,
         top: after.top + 24,
@@ -303,22 +311,22 @@ describe("pane-focus animation geometry", () => {
   });
 
   it("enters and restores immediately when reduced motion is preferred", () => {
-    window.matchMedia.and.callFake((query) => ({
+    window.matchMedia.mock.mockImplementation((query) => ({
       matches: query === "(prefers-reduced-motion: reduce)",
     }));
 
     controller.enter();
 
-    expect(controller.animation).toBeNull();
-    expect(controller.backdropAnimation).toBeNull();
+    assert.equal(controller.animation, null);
+    assert.equal(controller.backdropAnimation, null);
     expectBounds(boundsFor(element), focusedBounds);
-    expect(backdropOpacity()).toBeCloseTo(0.42, 3);
+    assert.ok(Math.round(Math.abs(backdropOpacity() - 0.42) * 10000) <= 5);
 
     controller.exit({ animate: true });
 
-    expect(controller.pane).toBeNull();
-    expect(element.parentElement).toBe(originalParent);
+    assert.equal(controller.pane, null);
+    assert.equal(element.parentElement, originalParent);
     expectBounds(boundsFor(element), originalBounds);
-    expect(container.getElement().querySelector(".pane-focus-backdrop")).toBeNull();
+    assert.equal(container.getElement().querySelector(".pane-focus-backdrop"), null);
   });
 });

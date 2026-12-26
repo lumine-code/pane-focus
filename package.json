@@ -22,7 +22,7 @@
     "docs",
     "keymaps",
     "lib",
-    "spec",
+    "test/integration",
     "styles",
     ".github/demo-layout.png",
     ".github/demo.png",
@@ -30,7 +30,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "test": "lumine --test spec",
+    "test": "lumine --test test/integration",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
